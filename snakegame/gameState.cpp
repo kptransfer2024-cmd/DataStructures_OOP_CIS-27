@@ -250,6 +250,10 @@ bool Game::bfsDirection(int& rowChange, int& colChange) {
 
 
 bool Game::hybridDirection(int& rowChange, int& colChange) {
+    if (snake.getBodyLength() + 1 > 38) {
+        return bfsDirection(rowChange, colChange);
+    }
+
     bool found = greedyDirection(rowChange, colChange);
 
     if (!found) {
@@ -380,7 +384,7 @@ void Game::runSimulation() {
 
 
 void Game::saveResults() {
-    ifstream infile("results_v2.csv");
+    ifstream infile("results.csv");
     string header;
     bool hasHeader = false;
 
@@ -390,10 +394,10 @@ void Game::saveResults() {
 
     infile.close();
 
-    ofstream outfile("results_v2.csv", ios::app);
+    ofstream outfile("results.csv", ios::app);
 
     if (!outfile.is_open()) {
-        cout << "Failed to open results_v2.csv" << endl;
+        cout << "Failed to open results.csv" << endl;
         return;
     }
 
@@ -433,7 +437,7 @@ void Game::saveResults() {
         return;
     }
 
-    cout << "Results saved to results_v2.csv!" << endl;
+    cout << "Results saved to results.csv!" << endl;
 }
 
 
@@ -478,12 +482,16 @@ int Game::handleInput() {
     else if (IsKeyPressed(KEY_R)) {
         reset();
         return 0;
-    }
+    }    
     else if (IsKeyPressed(KEY_FIVE)) {
+        mode = 4;
+        reset();
+        return 0;
+}
+    else if (IsKeyPressed(KEY_SIX)) {
         runSimulation();
         return 0;
 }
-
     if (status != "RUNNING") {
         return -1;
     }
@@ -508,6 +516,9 @@ int Game::handleInput() {
         }
         else if (mode == 3) {
             found = bfsDirection(rowChange, colChange);
+        }
+        else if (mode == 4) {
+            found = hybridDirection(rowChange, colChange);
         }
     }
 
@@ -575,21 +586,28 @@ void Game::depict() {
     } else if (mode == 3) {
         DrawText("Mode: BFS", x + 15, 60, 18, BLACK);
     }
+    else if (mode == 4) {
+        DrawText("Mode: HYBRID", x + 15, 60, 18, BLACK);
+    }
 
     DrawText(("Steps: " + to_string(steps)).c_str(), x + 15, 105, 20, BLACK);
     DrawText(("Food: " + to_string(foodEaten)).c_str(), x + 15, 145, 20, BLACK);
     DrawText(("Length: " + to_string(snake.getBodyLength() + 1)).c_str(), x + 15, 185, 20, BLACK);
+    DrawText(("BFS Calls: " + to_string(bfsCalls)).c_str(), x + 15, 215, 18, BLACK);
     DrawText("Status:", x + 15, 245, 20, BLACK);
     DrawText(status.c_str(), x + 15, 275, 20, DARKGRAY);
-    DrawText("Goal: 100 food", x + 15, 345, 17, BLACK);
-    DrawText("Max: 5000 steps", x + 15, 375, 17, BLACK);
-    DrawText("1: Manual", x + 15, 425, 17, BLACK);
-    DrawText("2: Random", x + 15, 455, 17, BLACK);
-    DrawText("3: Greedy", x + 15, 485, 17, BLACK);
-    DrawText("4: BFS", x + 15, 515, 17, BLACK);
-    DrawText("5: Run SIM", x + 15, 545, 17, ORANGE);
 
-    DrawText("R: Restart", x + 15, 575, 17, BLACK);
+    DrawText("Goal: 100 food", x + 15, 320, 17, BLACK);
+    DrawText("Max: 5000 steps", x + 15, 350, 17, BLACK);
+
+    DrawText("1: Manual", x + 15, 390, 17, BROWN);
+    DrawText("2: Random", x + 15, 420, 17, BROWN);
+    DrawText("3: Greedy", x + 15, 450, 17, BROWN);
+    DrawText("4: BFS", x + 15, 480, 17, BROWN);
+    DrawText("5: Hybrid", x + 15, 510, 17, BROWN);
+    DrawText("6: Run SIM", x + 15, 540, 17, ORANGE);
+    DrawText("R: Restart", x + 15, 570, 17, BLACK);
+
 
     if (status != "RUNNING") {
         DrawRectangle(105, 220, 390, 165, RAYWHITE);

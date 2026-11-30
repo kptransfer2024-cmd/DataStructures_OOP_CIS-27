@@ -16,7 +16,9 @@ private:
     int foodEaten;
     int steps;
     string status;
-
+    
+    int mode;
+    double lastAutoMove;
     int bfsCalls;
 
     int simSteps[400];
