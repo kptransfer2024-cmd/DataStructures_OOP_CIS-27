@@ -17,11 +17,13 @@ private:
     int steps;
     string status;
 
-    int mode;
-    double lastAutoMove;
-    int simSteps[300];
-    int simFood[300];
-    string simStatus[300];
+    int bfsCalls;
+
+    int simSteps[400];
+    int simFood[400];
+    string simStatus[400];
+    int simBfsCalls[400];
+    double simTime[400];
 
 
     bool isSafeCell(int row, int col);
@@ -29,6 +31,7 @@ private:
     bool randomDirection(int& rowChange, int& colChange);
     bool greedyDirection(int& rowChange, int& colChange);
     bool bfsDirection(int& rowChange, int& colChange);
+    bool hybridDirection(int& rowChange, int& colChange);
     void runSimulation();
     void saveResults();
     int moveSnake(int rowChange, int colChange);

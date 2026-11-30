@@ -17,6 +17,7 @@ using namespace std;
 Game::Game() {
     foodEaten = 0;
     steps = 0;
+    bfsCalls = 0;
     status = "RUNNING";
     mode = 0;
     lastAutoMove = 0;
@@ -53,6 +54,7 @@ void Game::reset() {
     food = Food();
     foodEaten = 0;
     steps = 0;
+    bfsCalls = 0;
     status = "RUNNING";
     lastAutoMove = GetTime();
 }
@@ -150,6 +152,7 @@ bool Game::greedyDirection(int& rowChange, int& colChange) {
 
 
 bool Game::bfsDirection(int& rowChange, int& colChange) {
+    bfsCalls++;
     queue<pair<int, int>> q;
 
     bool visited[20][20] = {false};
@@ -246,14 +249,42 @@ bool Game::bfsDirection(int& rowChange, int& colChange) {
 }
 
 
+bool Game::hybridDirection(int& rowChange, int& colChange) {
+    bool found = greedyDirection(rowChange, colChange);
+
+    if (!found) {
+        return false;
+    }
+
+    int currentDistance = abs(food.getRow() - snake.getRow()) + abs(food.getCol() - snake.getCol());
+
+    int newRow = snake.getRow() + rowChange;
+    int newCol = snake.getCol() + colChange;
+
+    int nextDistance = abs(food.getRow() - newRow) + abs(food.getCol() - newCol);
+
+    if (nextDistance < currentDistance) {
+        return true;
+    }
+    else {
+        return bfsDirection(rowChange, colChange);
+    }
+}
+
+
+
 void Game::runSimulation() {
     int oldMode = mode;
 
-    for (int algorithm = 1; algorithm <= 3; algorithm++) {
+    for (int algorithm = 1; algorithm <= 4; algorithm++) {
         mode = algorithm;
         clock_t start = clock();
+        int totalBfsCalls = 0;
+
         for (int i = 0; i < 100; i++) {
             reset();
+
+            clock_t gameStart = clock();
 
             while (status == "RUNNING") {
                 int rowChange = 0;
@@ -269,6 +300,9 @@ void Game::runSimulation() {
                 else if (mode == 3) {
                     found = bfsDirection(rowChange, colChange);
                 }
+                else if (mode == 4) {
+                    found = hybridDirection(rowChange, colChange);
+                }
 
                 if (!found) {
                     status = "DEAD";
@@ -279,16 +313,32 @@ void Game::runSimulation() {
                 update();
             }
 
-            cout << "Algorithm: " << mode << " | Run: " << i + 1 << " | Steps: " << steps << " | Food: " << foodEaten << " | Status: " << status << endl;
-            
+            clock_t gameEnd = clock();
+            double gameTime = double(gameEnd - gameStart) / CLOCKS_PER_SEC * 1000;
+
+            cout << "Algorithm: " << mode
+                 << " | Run: " << i + 1
+                 << " | Steps: " << steps
+                 << " | Food: " << foodEaten
+                 << " | Status: " << status
+                 << " | BFS Calls: " << bfsCalls
+                 << " | Time: " << gameTime << " ms" << endl;
+
             int index = (algorithm - 1) * 100 + i;
 
             simSteps[index] = steps;
             simFood[index] = foodEaten;
             simStatus[index] = status;
+            simBfsCalls[index] = bfsCalls;
+            simTime[index] = gameTime;
+
+            totalBfsCalls += bfsCalls;
         }
+
         clock_t end = clock();
+
         string algName;
+
         if (mode == 1) {
             algName = "randomDirection";
         }
@@ -298,15 +348,24 @@ void Game::runSimulation() {
         else if (mode == 3) {
             algName = "bfsDirection";
         }
-        else {
-            algName = "error, no algorithm picked";
+        else if (mode == 4) {
+            algName = "hybridDirection";
         }
 
         cout << endl;
         cout << endl;
-        cout << "ALGO: " << algName << " is done!" <<endl;
+        cout << "ALGO: " << algName << " is done!" << endl;
+
         double timeTaken = double(end - start) / CLOCKS_PER_SEC;
-        cout << algName << " execution time: " << timeTaken * 1000 << " milliseconds" << endl;
+
+        cout << algName << " execution time: "
+             << timeTaken * 1000 << " milliseconds" << endl;
+
+        cout << "Total BFS Calls: "
+             << totalBfsCalls << endl;
+
+        cout << "Average BFS Calls: "
+             << double(totalBfsCalls) / 100 << endl;
     }
 
     cout << endl;
@@ -319,8 +378,9 @@ void Game::runSimulation() {
 }
 
 
+
 void Game::saveResults() {
-    ifstream infile("results.csv");
+    ifstream infile("results_v2.csv");
     string header;
     bool hasHeader = false;
 
@@ -330,18 +390,18 @@ void Game::saveResults() {
 
     infile.close();
 
-    ofstream outfile("results.csv", ios::app);
+    ofstream outfile("results_v2.csv", ios::app);
 
     if (!outfile.is_open()) {
-        cout << "Failed to open results.csv" << endl;
+        cout << "Failed to open results_v2.csv" << endl;
         return;
     }
 
     if (!hasHeader) {
-        outfile << "Algorithm,Run,Steps,Food,Status" << endl;
+        outfile << "Algorithm,Run,Steps,Food,Status,BFSCalls,TimeMs" << endl;
     }
 
-    for (int i = 0; i < 300; i++) {
+    for (int i = 0; i < 400; i++) {
         string algName;
 
         if (i < 100) {
@@ -350,15 +410,20 @@ void Game::saveResults() {
         else if (i < 200) {
             algName = "Greedy";
         }
-        else {
+        else if (i < 300) {
             algName = "BFS";
+        }
+        else {
+            algName = "Hybrid";
         }
 
         outfile << algName << ","
                 << i % 100 + 1 << ","
                 << simSteps[i] << ","
                 << simFood[i] << ","
-                << simStatus[i] << endl;
+                << simStatus[i] << ","
+                << simBfsCalls[i] << ","
+                << simTime[i] << endl;
     }
 
     outfile.close();
@@ -368,9 +433,8 @@ void Game::saveResults() {
         return;
     }
 
-    cout << "Results saved to results.csv!" << endl;
+    cout << "Results saved to results_v2.csv!" << endl;
 }
-
 
 
 int Game::moveSnake(int rowChange, int colChange) {
