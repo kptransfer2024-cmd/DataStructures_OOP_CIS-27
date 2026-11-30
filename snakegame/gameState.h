@@ -30,6 +30,7 @@ private:
     bool greedyDirection(int& rowChange, int& colChange);
     bool bfsDirection(int& rowChange, int& colChange);
     void runSimulation();
+    void saveResults();
     int moveSnake(int rowChange, int colChange);
 
 public:

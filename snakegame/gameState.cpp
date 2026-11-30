@@ -311,8 +311,64 @@ void Game::runSimulation() {
 
     cout << endl;
     cout << "simulation is done!" << endl;
+
+    saveResults();
+
     mode = oldMode;
     reset();
+}
+
+
+void Game::saveResults() {
+    ifstream infile("results.csv");
+    string header;
+    bool hasHeader = false;
+
+    if (getline(infile, header)) {
+        hasHeader = true;
+    }
+
+    infile.close();
+
+    ofstream outfile("results.csv", ios::app);
+
+    if (!outfile.is_open()) {
+        cout << "Failed to open results.csv" << endl;
+        return;
+    }
+
+    if (!hasHeader) {
+        outfile << "Algorithm,Run,Steps,Food,Status" << endl;
+    }
+
+    for (int i = 0; i < 300; i++) {
+        string algName;
+
+        if (i < 100) {
+            algName = "Random";
+        }
+        else if (i < 200) {
+            algName = "Greedy";
+        }
+        else {
+            algName = "BFS";
+        }
+
+        outfile << algName << ","
+                << i % 100 + 1 << ","
+                << simSteps[i] << ","
+                << simFood[i] << ","
+                << simStatus[i] << endl;
+    }
+
+    outfile.close();
+
+    if (!outfile) {
+        cout << "Failed to save results." << endl;
+        return;
+    }
+
+    cout << "Results saved to results.csv!" << endl;
 }
 
 
